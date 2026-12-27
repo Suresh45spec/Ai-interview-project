@@ -9,9 +9,9 @@ app.set("trust proxy", 1)
 app.use(express.json())
 app.use(cookieParser())
 
-const allowedOrigins = (process.env.CLIENT_URL || "")
+const getAllowedOrigins = () => (process.env.CLIENT_URL || "")
     .split(",")
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean)
 
 const isLocalDevOrigin = (origin) =>
@@ -23,7 +23,7 @@ app.use(cors({
             return callback(null, true)
         }
 
-        if (allowedOrigins.includes(origin)) {
+        if (getAllowedOrigins().includes(origin)) {
             return callback(null, true)
         }
 

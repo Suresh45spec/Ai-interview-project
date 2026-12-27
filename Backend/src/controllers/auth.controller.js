@@ -3,12 +3,14 @@ const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
 
-const isProd = process.env.NODE_ENV === "production"
-const cookieOptions = {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
-    maxAge: 24 * 60 * 60 * 1000
+const getCookieOptions = (req) => {
+    const isProd = process.env.NODE_ENV === "production" || Boolean(req.secure)
+
+    return {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax"
+    }
 }
 
 /**
@@ -52,7 +54,10 @@ async function registerUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token, cookieOptions)
+    res.cookie("token", token, {
+        ...getCookieOptions(req),
+        maxAge: 24 * 60 * 60 * 1000
+    })
 
 
     res.status(201).json({
@@ -105,7 +110,10 @@ async function loginUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token, cookieOptions)
+    res.cookie("token", token, {
+        ...getCookieOptions(req),
+        maxAge: 24 * 60 * 60 * 1000
+    })
     res.status(200).json({
         message: "User loggedIn successfully.",
         user: {
@@ -129,7 +137,7 @@ async function logoutUserController(req, res) {
         await tokenBlacklistModel.create({ token })
     }
 
-    res.clearCookie("token", { httpOnly: true, secure: isProd, sameSite: isProd ? "none" : "lax" })
+    res.clearCookie("token", getCookieOptions(req))
 
     res.status(200).json({
         message: "User logged out successfully"
